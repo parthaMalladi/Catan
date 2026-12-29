@@ -1,0 +1,143 @@
+"python -m venv venv" creates a virtual environment
+"source venv/Scripts/activate" activates it
+
+DJANGO QUICK REFRESHER
+=====================
+
+1. Core Django files
+--------------------
+
+urls.py
+- Defines URL routes (endpoints).
+- Maps incoming URLs to the appropriate view.
+- Answers: "Where does this request go?"
+
+views.py
+- Handles incoming requests.
+- Contains request-handling and application logic.
+- Returns responses to the client.
+- Answers: "What should happen?"
+
+models.py
+- Defines the structure of your application's data.
+- Django models generally map to database tables; model fields map to columns.
+- Used to create, retrieve, update, and delete database records through Django's ORM.
+- Answers: "What does my data look like?"
+
+admin.py
+- Registers models with Django's admin site.
+- Lets administrators manage registered records through the browser.
+
+settings.py
+- Contains project configuration, including installed apps, database settings,
+  middleware, and other Django settings.
+
+serializers.py (commonly used with Django REST Framework)
+- Converts model instances and other data into JSON-compatible representations.
+- Validates incoming data before it is used to create or update records.
+
+
+2. Typical request flow
+-----------------------
+
+1. A client (for example, the React frontend) sends an HTTP request.
+2. urls.py matches the request URL and routes it to a view.
+3. The view handles the request and may use models to read or change data.
+4. Django's ORM interacts with the database.
+5. The view returns a response to the client.
+
+With Django REST Framework, serializers commonly translate data between
+Django/Python objects and JSON.
+
+
+3. Django projects and apps
+---------------------------
+
+A Django project is the overall website/application configuration.
+A Django app is a component that groups related functionality.
+
+A project can contain multiple apps. Each app commonly has its own:
+- models.py
+- views.py
+- admin.py
+- tests.py
+- migrations/ directory
+
+An app can also have its own urls.py. The project's main config/urls.py can
+include the app's URL patterns.
+
+Example command to create an app:
+
+    python manage.py startapp players
+
+After creating an app, add its app configuration to INSTALLED_APPS in
+the project's settings.py.
+
+
+4. Django REST Framework (DRF)
+------------------------------
+
+DRF is an additional package built on top of Django that makes it easier to
+build APIs. Django itself can handle web requests without DRF.
+
+Common DRF concepts:
+
+Serializers
+- Convert Django model instances into JSON-compatible data.
+- Validate incoming data.
+
+API views
+- Handle API requests and construct API responses.
+
+ViewSets
+- Group related API operations (often create, retrieve, update, and delete).
+
+Routers
+- Automatically generate URL routes for registered ViewSets.
+
+
+5. Quick mental model
+---------------------
+
+- urls.py       = Where does this request go?
+- views.py      = What should happen?
+- models.py     = What does my data look like?
+- serializers.py = How is data translated and validated for the API?
+- admin.py      = Which models can I manage in Django Admin?
+- settings.py   = How is the Django project configured?
+
+
+6. Useful setup commands
+------------------------
+
+Create and apply database migrations:
+
+    python manage.py makemigrations
+    python manage.py migrate
+
+Create an administrator account:
+
+    python manage.py createsuperuser
+
+Start the development server:
+
+    python manage.py runserver
+
+Create a new Django app:
+
+    python manage.py startapp players
+
+Django Admin is usually available at:
+
+    http://127.0.0.1:8000/admin/
+
+The development server commonly runs at:
+
+    http://127.0.0.1:8000/
+
+
+Note:
+----
+A model does not automatically appear in Django Admin. Register it in the
+app's admin.py. Similarly, creating a model does not immediately create its
+database table; make and apply migrations.
