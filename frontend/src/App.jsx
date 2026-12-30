@@ -1,122 +1,114 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { api } from './api'
 
-function App() {
-  const [count, setCount] = useState(0)
+const page = { maxWidth: 340, margin: '40px auto', padding: 16, textAlign: 'left' }
+const stack = { display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }
+const field = { display: 'block', width: '100%', boxSizing: 'border-box', padding: 8 }
+
+function Field({ label, ...props }) {
+  return (
+    <label>
+      {label}
+      <input style={field} {...props} />
+    </label>
+  )
+}
+
+function AuthForm({ onUser, run }) {
+  const [mode, setMode] = useState('login')
+  const registering = mode === 'register'
+
+  function submit(e) {
+    e.preventDefault()
+    const body = Object.fromEntries(new FormData(e.target))
+    if (!body.display_name) delete body.display_name // backend uses the username
+    run(async () => onUser(await api(mode + '/', { method: 'POST', body })))
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <h2>{registering ? 'Create account' : 'Log in'}</h2>
+      <form style={stack} onSubmit={submit}>
+        <Field label="Username" name="username" autoComplete="username" required />
+        {registering && (
+          <>
+            <Field label="Email" name="email" type="email" />
+            <Field label="Display name (optional)" name="display_name" />
+          </>
+        )}
+        <Field label="Password" name="password" type="password" required />
+        <button>{registering ? 'Create account' : 'Log in'}</button>
+      </form>
+      <button type="button" onClick={() => setMode(registering ? 'login' : 'register')}>
+        {registering ? 'I already have an account' : 'I need an account'}
+      </button>
     </>
   )
 }
 
-export default App
+function Profile({ user, onUser, run }) {
+  function save(e) {
+    e.preventDefault()
+    const body = Object.fromEntries(new FormData(e.target))
+    run(async () => onUser(await api('me/', { method: 'PATCH', body })), 'Profile saved')
+  }
+
+  function logOut() {
+    run(async () => {
+      await api('logout/', { method: 'POST' })
+      onUser(null)
+    }, 'Logged out')
+  }
+
+  return (
+    <>
+      <h2>Signed in as {user.username}</h2>
+      <p>Games played: {user.games_played ?? 0}. Games won: {user.games_won ?? 0}.</p>
+      <form style={stack} onSubmit={save}>
+        <Field label="Display name" name="display_name" defaultValue={user.display_name ?? ''} required />
+        <Field label="Email" name="email" type="email" defaultValue={user.email} />
+        <button>Save changes</button>
+      </form>
+      <button type="button" onClick={logOut}>Log out</button>
+    </>
+  )
+}
+
+export default function App() {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [message, setMessage] = useState('')
+
+  // On page load, ask Django whether we already have a session.
+  useEffect(() => {
+    api('me/')
+      .then(setUser)
+      .catch((err) => {
+        if (err.status !== 403) setMessage(err.message) // 403 just means logged out
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
+  async function run(action, success = '') {
+    setMessage('')
+    try {
+      await action()
+      setMessage(success)
+    } catch (err) {
+      setMessage(err.message)
+    }
+  }
+
+  if (loading) return <p style={page}>Loading…</p>
+
+  return (
+    <main style={page}>
+      {user ? (
+        <Profile user={user} onUser={setUser} run={run} />
+      ) : (
+        <AuthForm onUser={setUser} run={run} />
+      )}
+      {message && <p role="status" style={{ whiteSpace: 'pre-line' }}>{message}</p>}
+    </main>
+  )
+}
