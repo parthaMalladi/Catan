@@ -1,22 +1,9 @@
 // useState and useEffect are 'hooks': React features you call inside a component.
 import { useEffect, useState } from 'react'
 import { api } from './api'
-
-// Styles written as JavaScript objects.
-const page = { maxWidth: 340, margin: '40px auto', padding: 16, textAlign: 'left' }
-const stack = { display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }
-const field = { display: 'block', width: '100%', boxSizing: 'border-box', padding: 8 }
-
-// A component is a function (capitalized) that returns JSX, which looks like HTML.
-// The inputs to a component are 'props'. '...props' passes the rest on to <input>.
-function Field({ label, ...props }) {
-  return (
-    <label>
-      {label}
-      <input style={field} {...props} />
-    </label>
-  )
-}
+import Field from './Field'
+import LobbyArea from './Lobbies'
+import { page, stack } from './styles'
 
 // Login and sign-up form. It receives two functions from App as props.
 function AuthForm({ onUser, run }) {
@@ -29,7 +16,7 @@ function AuthForm({ onUser, run }) {
     e.preventDefault()
     const body = Object.fromEntries(new FormData(e.target))
     if (!body.display_name) delete body.display_name // backend uses the username
-    run(async () => onUser(await api(mode + '/', { method: 'POST', body })))
+    run(async () => onUser(await api(`users/${mode}/`, { method: 'POST', body })))
   }
 
   // What to draw. <>...</> groups elements without adding a <div>.
@@ -62,20 +49,20 @@ function Profile({ user, onUser, run }) {
   function save(e) {
     e.preventDefault()
     const body = Object.fromEntries(new FormData(e.target))
-    run(async () => onUser(await api('me/', { method: 'PATCH', body })), 'Profile saved')
+    run(async () => onUser(await api('users/me/', { method: 'PATCH', body })), 'Profile saved')
   }
 
   // End the session, then clear the user, which brings back the login form.
   function logOut() {
     run(async () => {
-      await api('logout/', { method: 'POST' })
+      await api('users/logout/', { method: 'POST' })
       onUser(null)
     }, 'Logged out')
   }
 
   return (
     <>
-      <h2>Signed in as {user.username}</h2>
+      <h2>Playing as {user.display_name ?? user.username}</h2>
       <p>Games played: {user.games_played ?? 0}. Games won: {user.games_won ?? 0}.</p>
       {/* defaultValue only pre-fills the box; the browser then tracks what you type. */}
       <form style={stack} onSubmit={save}>
@@ -99,7 +86,7 @@ export default function App() {
   // Runs after the first draw. The empty [] at the end means 'not again on later redraws'.
   // (In development, Strict Mode runs it twice on purpose.)
   useEffect(() => {
-    api('me/')
+    api('users/me/')
       .then(setUser)
       .catch((err) => {
         if (err.status !== 403) setMessage(err.message) // 403 just means logged out
@@ -125,7 +112,16 @@ export default function App() {
     <main style={page}>
       {/* Pick a screen based on state. No manual page updates needed. */}
       {user ? (
-        <Profile user={user} onUser={setUser} run={run} />
+        <>
+          {/* Accounts made with createsuperuser have no player until they save a display name. */}
+          {user.player_id ? (
+            <LobbyArea user={user} onUser={setUser} run={run} />
+          ) : (
+            <p>Save a display name below to start playing.</p>
+          )}
+          <hr />
+          <Profile user={user} onUser={setUser} run={run} />
+        </>
       ) : (
         <AuthForm onUser={setUser} run={run} />
       )}

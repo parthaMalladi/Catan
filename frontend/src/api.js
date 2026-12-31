@@ -5,7 +5,8 @@ function getCookie(name) {
   return match ? decodeURIComponent(match[1]) : ''
 }
 
-// The one place that talks to Django. 'export' lets other files import it.
+// The one place that talks to Django. 'path' is what follows /api/, e.g. 'users/me/'.
+// 'export' lets other files import it.
 // 'async' means it can 'await' slow things like the network. This is plain JavaScript, not React.
 export async function api(path, { method = 'GET', body } = {}) {
   // Build the extra information sent along with the request.
@@ -15,7 +16,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (method !== 'GET') headers['X-CSRFToken'] = getCookie('csrftoken')
 
   // Send the request and wait for the reply.
-  const res = await fetch('/api/users/' + path, {
+  const res = await fetch('/api/' + path, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,

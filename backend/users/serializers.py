@@ -50,6 +50,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 # Handles showing and editing a profile.
 class UserSerializer(serializers.ModelSerializer):
+    # The id other players know you by. The User id is only for logging in, so it isn't sent.
+    player_id = serializers.IntegerField(source="player.id", read_only=True)
     # source="player.display_name" means: read and write this on the linked Player.
     display_name = serializers.CharField(source="player.display_name", max_length=200)
     # read_only: shown in responses, ignored if the client sends it.
@@ -62,7 +64,7 @@ class UserSerializer(serializers.ModelSerializer):
         # Based on User.
         model = User
         # What appears in the JSON.
-        fields = ["id", "username", "email", "display_name", "games_played", "games_won"]
+        fields = ["player_id", "username", "email", "display_name", "games_played", "games_won"]
         # Username can be seen but not changed.
         read_only_fields = ["username"]
 

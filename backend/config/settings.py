@@ -88,6 +88,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # Take the write lock at the start of each transaction. SQLite ignores
+        # select_for_update(), so this is what makes simultaneous joins queue up.
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE'},
     }
 }
 

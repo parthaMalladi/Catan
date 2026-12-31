@@ -21,9 +21,11 @@ class Game(models.Model):
         INITIAL_PLACEMENT = "INITIAL_PLACEMENT", "Initial Placement"
         NORMAL_GAMEPLAY = "NORMAL_GAMEPLAY", "Normal Gameplay"
 
+    # Empty lobbies get deleted; SET_NULL keeps the game record when that happens.
     lobby = models.ForeignKey(
         "lobbies.Lobby",
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
         related_name="games",
     )
     status = models.CharField(
